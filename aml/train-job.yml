@@ -1,0 +1,83 @@
+# Azure ML training job specification
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+type: command
+
+# Job metadata
+display_name: churn-prediction-training
+description: Train customer churn prediction models (baseline, ensemble, deep learning)
+tags:
+  project: churn-prediction
+  environment: training
+  model_types: baseline,ensemble,deep
+
+# Compute configuration
+compute: azureml:cpu-cluster
+environment: azureml:churn-training-env@latest
+
+# Code and data inputs
+code: ../src
+inputs:
+  training_data:
+    type: uri_folder
+    path: azureml:churn-training-data@latest
+  config_file:
+    type: uri_file
+    path: ../config/training_config.yaml
+
+# Output artifacts
+outputs:
+  model_artifacts:
+    type: uri_folder
+    mode: rw_mount
+  evaluation_reports:
+    type: uri_folder
+    mode: rw_mount
+  mlflow_artifacts:
+    type: uri_folder
+    mode: rw_mount
+
+# Resource configuration
+resources:
+  instance_count: 1
+  instance_type: Standard_D4s_v3
+
+# Job configuration
+command: >
+  python -m models.train
+  --data-path ${{inputs.training_data}}
+  --config-path ${{inputs.config_file}}
+  --model-output-path ${{outputs.model_artifacts}}
+  --evaluation-output-path ${{outputs.evaluation_reports}}
+  --mlflow-artifacts-path ${{outputs.mlflow_artifacts}}
+  --experiment-name churn-prediction-experiment
+
+# Environment variables
+environment_variables:
+  MLFLOW_TRACKING_URI: "azureml://tracking"
+  PYTHONPATH: "/mnt/azureml/cr/j/src"
+  LOG_LEVEL: "INFO"
+  AZURE_ML_EXPERIMENT: "churn-prediction"
+
+# Experiment tracking
+experiment_name: churn-prediction-experiment
+
+# Distribution (for multi-node if needed)
+# distribution:
+#   type: pytorch
+#   process_count_per_instance: 1
+
+# Scheduling (optional)
+# schedule:
+#   type: cron
+#   expression: "0 2 * * 0"  # Weekly on Sunday at 2 AM
+#   timezone: "UTC"
+
+# Early termination policy (for hyperparameter tuning)
+# early_termination:
+#   type: bandit
+#   evaluation_interval: 10
+#   slack_factor: 0.1
+
+# Limits
+limits:
+  timeout: 3600  # 1 hour timeout

@@ -1,0 +1,59 @@
+# Azure ML Environment specification for churn prediction training
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: churn-training-env
+version: 1.0.0
+description: Environment for customer churn prediction model training
+
+# Base image
+image: mcr.microsoft.com/azureml/openmpi4.1.0-cuda11.1-cudnn8-ubuntu18.04:latest
+
+# Conda specification
+conda_file: |
+  name: churn-training
+  channels:
+    - conda-forge
+    - defaults
+  dependencies:
+    - python=3.10
+    - pip
+    - pip:
+        - pandas>=2.0.0
+        - numpy>=1.24.0
+        - scikit-learn>=1.3.0
+        - xgboost>=1.7.0
+        - torch>=2.0.0
+        - duckdb>=0.9.0
+        - mlflow>=2.7.0
+        - fastapi>=0.104.0
+        - uvicorn>=0.24.0
+        - pydantic>=2.4.0
+        - python-multipart>=0.0.6
+        - azure-ai-ml>=1.10.0
+        - azure-identity>=1.14.0
+        - azure-storage-blob>=12.18.0
+        - python-dotenv>=1.0.0
+        - requests>=2.31.0
+        - jinja2>=3.1.0
+        - matplotlib>=3.7.0
+        - seaborn>=0.12.0
+        - plotly>=5.17.0
+        - scipy>=1.11.0
+        - joblib>=1.3.0
+        - psutil>=5.9.0
+
+# Build context (if using custom Dockerfile)
+# build:
+#   path: ./docker
+#   dockerfile_path: Dockerfile.training
+
+# Environment variables
+environment_variables:
+  PYTHONPATH: "/azureml-envs/azureml_${AZUREML_ARM_SUBSCRIPTION}/azureml_${AZUREML_ARM_RESOURCEGROUP}_${AZUREML_ARM_WORKSPACE_NAME}/azureml/${AZUREML_ARM_PROJECT_NAME}"
+  CUDA_VISIBLE_DEVICES: "0"
+  OMP_NUM_THREADS: "4"
+  OPENBLAS_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+
+# Docker settings
+docker:
+  shm_size: "2g"
